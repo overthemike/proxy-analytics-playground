@@ -1,7 +1,7 @@
 'use client'
 
 import { install } from 'proxy-analytics'
-import { collectEndpoint } from '@/lib/collect-endpoint'
+import { collectEndpoint, devLogging } from '@/lib/collect-endpoint'
 
 /**
  * Browser-side tracking for client components that call this app's own route
@@ -10,7 +10,15 @@ import { collectEndpoint } from '@/lib/collect-endpoint'
  */
 const endpoint = collectEndpoint(process.env.NEXT_PUBLIC_PA_KEY, 'browser', process.env.NEXT_PUBLIC_PA_COLLECT_URL)
 if (typeof window !== 'undefined') {
-	install({ apis: '/api', endpoint, flushInterval: 4_000, debug: endpoint === undefined })
+	const dev = devLogging('next browser', endpoint)
+	install({
+		apis: '/api',
+		endpoint,
+		flushInterval: 4_000,
+		debug: endpoint === undefined,
+		onError: dev.onError,
+		plugins: dev.plugins,
+	})
 }
 
 export function BrowserAnalytics() {

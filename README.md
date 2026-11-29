@@ -7,8 +7,8 @@ against a mock API, so you can watch reports fill in on the dashboard
 | App             | Port        | Dashboard API                    | What it exercises                                                                                                               |
 | --------------- | ----------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | `apps/react`    | 5173        | **React** (browser key)          | Vite + React: `fetch` + TanStack Query, axios, ky + SWR, raw `XMLHttpRequest`, a Zustand store that copies results (bulk reads) |
-| `apps/next`     | 3002        | **Next (server)** (server key)   | Next.js 16 server components on `select('*')`, `.single()` with an embed, a server action, a narrow query, via `supabase-js`    |
-|                 |             | **Next (browser)** (browser key) | a client component fetching the app's own route handler                                                                        |
+| `apps/next`     | 3002        | **Next** (server key)            | Next.js 16 server components on `select('*')`, `.single()` with an embed, a server action, a narrow query, via `supabase-js`    |
+|                 |             | **Next** (browser key)           | a client component fetching the app's own route handler                                                                        |
 | `apps/node`     | 4003        | **Node** (server key)            | plain `node:http`, no framework: a long-running backend-for-frontend that flushes on a timer                                    |
 | `apps/mock-api` | 4001, 54321 | –                                | **the API being measured** (no SDK, no key): REST with deliberately overfetched JSON, plus a fake Supabase for `supabase-js`   |
 
@@ -40,16 +40,17 @@ Ctrl+C stops them all.
 
 ### Keys
 
-In the dashboard (proxy-analytics-cloud on port 3000, or your deployed one), create four APIs:
+In the dashboard (proxy-analytics-cloud on port 3000, or your deployed one), create three APIs. Next gets two keys,
+one of each type, because it sends from the server (Supabase reads) and from the browser (the shop page):
 
 | Dashboard API      | Key                | Allowed origin          | Goes in                                    |
 | ------------------ | ------------------ | ----------------------- | ------------------------------------------ |
 | **React**          | browser `pa_pub_…` | `http://localhost:5173` | `apps/react/.env.local` → `VITE_PA_KEY`    |
-| **Next (server)**  | server `pa_sec_…`  | –                       | `apps/next/.env.local` → `PA_SERVER_KEY`   |
-| **Next (browser)** | browser `pa_pub_…` | `http://localhost:3002` | `apps/next/.env.local` → `NEXT_PUBLIC_PA_KEY` |
-| **Node**           | server `pa_sec_…`  | –                       | `apps/node/.env` → `PA_SERVER_KEY`         |
+| **Next**           | server `pa_sec_…`  | –                       | `apps/next/.env.local` → `PA_SERVER_KEY`   |
+|                    | browser `pa_pub_…` | `http://localhost:3002` | `apps/next/.env.local` → `NEXT_PUBLIC_PA_KEY` |
+| **Node**           | server `pa_sec_…`  | –                       | `apps/node/.env` (**not** `.env.local`) → `PA_SERVER_KEY` |
 
-Next has two because it sends from two places: the server (Supabase reads) and the browser (the shop page).
+Allowed origins are where each app's pages run (not the dashboard's address). Server keys ignore them.
 
 Each app has a `.env.example` to copy (dotfiles are hidden in most file browsers). Paste just the key; the apps build
 the ingest URL (`http://localhost:3000/api/collect?key=…`). If your dashboard runs elsewhere, set the
@@ -60,6 +61,10 @@ caught with a warning instead of being sent.
 for a customer's Supabase. It has nothing to do with the dashboard's Supabase, which the apps never see.
 
 Without keys everything still runs: the React app shows its local view, and the server apps log their batches.
+
+With keys, each app logs where it sends (`[node] sending to http://localhost:3000/api/collect?key=pa_sec_47rL…`), a
+line per batch, and any failure with a hint, e.g. `flush failed: collector responded 401 (the dashboard does not
+recognise this key …)`. If a dashboard key's "Last used" stays at "never", the terminal says why.
 
 ## Run
 
@@ -78,11 +83,11 @@ yourself: http://localhost:5173, http://localhost:3002, http://localhost:4003/bf
 | React          | `GET …/api/products`                   | name, price, stock read; ~29 of 33 fields never read                                     |
 |                | `GET …/api/products/:id`               | name, description, first image, price, rating read                                       |
 |                | `GET …/api/search`                     | some fields **bulk only**: the Zustand store spreads each result                         |
-| Next (server)  | `GET cases?select=*`                   | title, status, id, assigned_to read; a suggested narrower `.select(…)`                   |
+| Next           | `GET cases?select=*`                   | title, status, id, assigned_to read; a suggested narrower `.select(…)`                   |
 |                | `GET cases?select=*,client:clients(*)` | title, status, client.name read                                                          |
 |                | `PATCH cases?select=id,status`         | from the "Close case" server action (each case closes once; restart `pnpm dev` to reset) |
 |                | `GET clients?select=id,name`           | **0 unused**: the control                                                                |
-| Next (browser) | `GET /api/products`                    | name and price read, from a client component                                             |
+| Next           | `GET /api/products`                    | name and price read, from a client component                                             |
 | Node           | `GET …/api/me`, `GET …/api/products`   | 2 of 24 fields of `/me` used; id, name, price, stock of products                         |
 
 Try the loop: copy a suggested `.select(…)` into `apps/next/app/page.tsx`, run traffic again, and the never-read

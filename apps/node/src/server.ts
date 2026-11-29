@@ -9,15 +9,18 @@
  */
 import { createServer } from 'node:http'
 import { install } from 'proxy-analytics'
-import { collectEndpoint } from './collect-endpoint.ts'
+import { collectEndpoint, devLogging } from './collect-endpoint.ts'
 
 const REST = process.env.REST_API_URL ?? 'http://localhost:4001/api'
 const PORT = Number(process.env.PORT ?? 4003)
 const endpoint = collectEndpoint(process.env.PA_SERVER_KEY, 'server', process.env.PA_COLLECT_URL)
 
+const dev = devLogging('node', endpoint)
 const analytics = install({
 	apis: REST,
 	endpoint,
+	onError: dev.onError,
+	plugins: dev.plugins,
 	flushInterval: 5_000, // long-running server: the timer is enough
 	responseSampleRate: 1,
 	debug: endpoint === undefined,

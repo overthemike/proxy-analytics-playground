@@ -3,7 +3,7 @@
  * any library grabs a reference to them.
  */
 import { type Batch, definePlugin, install } from 'proxy-analytics'
-import { collectEndpoint } from './collect-endpoint'
+import { collectEndpoint, devLogging } from './collect-endpoint'
 
 export const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:4001/api'
 const endpoint = collectEndpoint(import.meta.env.VITE_PA_KEY, 'browser', import.meta.env.VITE_PA_COLLECT_URL)
@@ -16,12 +16,15 @@ export const onLocalBatch = (fn: () => void) => {
 	return () => listeners.delete(fn)
 }
 
+const dev = devLogging('react', endpoint)
 export const analytics = install({
+	onError: dev.onError,
 	apis: API_URL,
 	endpoint,
 	flushInterval: 4_000,
 	debug: endpoint === undefined,
 	plugins: [
+		...dev.plugins,
 		definePlugin({
 			name: 'local-view',
 			onBatch(batch) {
