@@ -3,9 +3,10 @@
  * any library grabs a reference to them.
  */
 import { type Batch, definePlugin, install } from 'proxy-analytics'
+import { collectEndpoint } from './collect-endpoint'
 
 export const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:4001/api'
-const endpoint: string | undefined = import.meta.env.VITE_PA_ENDPOINT || undefined
+const endpoint = collectEndpoint(import.meta.env.VITE_PA_KEY, 'browser', import.meta.env.VITE_PA_COLLECT_URL)
 
 /** Every batch also lands here, so the page can show usage without the dashboard. */
 export const localBatches: Batch[] = []
@@ -33,5 +34,5 @@ export const analytics = install({
 })
 
 if (endpoint === undefined) {
-	console.info('[playground] VITE_PA_ENDPOINT not set: usage is shown on the page only.')
+	console.info('[playground] no VITE_PA_KEY: usage is shown on the page only.')
 }

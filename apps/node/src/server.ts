@@ -1,6 +1,6 @@
 /**
  * The tracked Node app ("Node" in the dashboard). Its key comes from
- * PA_SERVER_ENDPOINT in apps/node/.env (copy .env.example).
+ * PA_SERVER_KEY in apps/node/.env (copy .env.example).
  *
  * A backend-for-frontend with no framework: plain node:http, long-running.
  * It calls the REST API with fetch and returns a compact payload, so the
@@ -9,10 +9,11 @@
  */
 import { createServer } from 'node:http'
 import { install } from 'proxy-analytics'
+import { collectEndpoint } from './collect-endpoint.ts'
 
 const REST = process.env.REST_API_URL ?? 'http://localhost:4001/api'
 const PORT = Number(process.env.PORT ?? 4003)
-const endpoint = process.env.PA_SERVER_ENDPOINT || undefined
+const endpoint = collectEndpoint(process.env.PA_SERVER_KEY, 'server', process.env.PA_COLLECT_URL)
 
 const analytics = install({
 	apis: REST,

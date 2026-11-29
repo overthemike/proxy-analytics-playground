@@ -42,17 +42,22 @@ Ctrl+C stops them all.
 
 In the dashboard (proxy-analytics-cloud on port 3000, or your deployed one), create four APIs:
 
-| Dashboard API      | Key     | Allowed origin          | Goes in                                                |
-| ------------------ | ------- | ----------------------- | ------------------------------------------------------ |
-| **React**          | browser | `http://localhost:5173` | `apps/react/.env.local` → `VITE_PA_ENDPOINT`           |
-| **Next (server)**  | server  | –                       | `apps/next/.env.local` → `PA_SERVER_ENDPOINT`          |
-| **Next (browser)** | browser | `http://localhost:3002` | `apps/next/.env.local` → `NEXT_PUBLIC_PA_ENDPOINT`     |
-| **Node**           | server  | –                       | `apps/node/.env` → `PA_SERVER_ENDPOINT`                |
+| Dashboard API      | Key                | Allowed origin          | Goes in                                    |
+| ------------------ | ------------------ | ----------------------- | ------------------------------------------ |
+| **React**          | browser `pa_pub_…` | `http://localhost:5173` | `apps/react/.env.local` → `VITE_PA_KEY`    |
+| **Next (server)**  | server `pa_sec_…`  | –                       | `apps/next/.env.local` → `PA_SERVER_KEY`   |
+| **Next (browser)** | browser `pa_pub_…` | `http://localhost:3002` | `apps/next/.env.local` → `NEXT_PUBLIC_PA_KEY` |
+| **Node**           | server `pa_sec_…`  | –                       | `apps/node/.env` → `PA_SERVER_KEY`         |
 
 Next has two because it sends from two places: the server (Supabase reads) and the browser (the shop page).
 
-Each app has a `.env.example` to copy (dotfiles are hidden in most file browsers). The value is the full ingest URL
-including the key: `http://localhost:3000/api/collect?key=pa_pub_…` or `…?key=pa_sec_…`.
+Each app has a `.env.example` to copy (dotfiles are hidden in most file browsers). Paste just the key; the apps build
+the ingest URL (`http://localhost:3000/api/collect?key=…`). If your dashboard runs elsewhere, set the
+`*_COLLECT_URL` variable shown in each `.env.example`. A browser key where a server key belongs (or the reverse) is
+caught with a warning instead of being sent.
+
+`APP_SUPABASE_URL` in the Next app is **that app's own database** (the fake Supabase in `apps/mock-api`), standing in
+for a customer's Supabase. It has nothing to do with the dashboard's Supabase, which the apps never see.
 
 Without keys everything still runs: the React app shows its local view, and the server apps log their batches.
 
