@@ -1,4 +1,7 @@
 /**
+ * The tracked Node app ("Node" in the dashboard). Its key comes from
+ * PA_SERVER_ENDPOINT in apps/node/.env (copy .env.example).
+ *
  * A backend-for-frontend with no framework: plain node:http, long-running.
  * It calls the REST API with fetch and returns a compact payload, so the
  * report shows what it actually uses of each upstream response. Flushes on

@@ -1,5 +1,5 @@
 {
-	"name": "react-spa",
+	"name": "@playground/react",
 	"private": true,
 	"type": "module",
 	"scripts": {
@@ -11,7 +11,7 @@
 		"@tanstack/react-query": "^5.0.0",
 		"axios": "^1.7.0",
 		"ky": "^1.7.0",
-		"proxy-analytics": "file:../../vendor/proxy-analytics.tgz",
+		"proxy-analytics": "*",
 		"react": "^19.0.0",
 		"react-dom": "^19.0.0",
 		"swr": "^2.3.0",

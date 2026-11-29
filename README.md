@@ -1,53 +1,65 @@
 # proxy-analytics playground
 
 Small apps that use [proxy-analytics](https://github.com/overthemike/proxy-analytics) in every way it supports,
-against a mock backend, so you can watch reports fill in on the dashboard
+against a mock API, so you can watch reports fill in on the dashboard
 ([proxy-analytics-cloud](https://github.com/overthemike/proxy-analytics-cloud)). No real API or database needed.
 
-| App                 | Port            | Tracks                         | Covers                                                                                                                           |
-| ------------------- | --------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/mock-backend` | 4001, 54321     | –                              | REST API with deliberately overfetched JSON, plus a fake Supabase (PostgREST subset) so `supabase-js` works with no project      |
-| `apps/react-spa`    | 5173            | browser, browser key           | Vite + React: `fetch` + TanStack Query, axios, ky + SWR, raw `XMLHttpRequest`, a Zustand store that copies results (bulk reads) |
-| `apps/next-app`     | 3002            | server key **and** browser key | Next.js 16: server components on `select('*')`, `.single()` with an embed, a server action, a narrow query, a client page        |
-| `apps/node-bff`     | 4003            | server, server key             | Plain `node:http`, no framework: a long-running backend-for-frontend that flushes on a timer                                     |
+| App             | Port        | Dashboard API                    | What it exercises                                                                                                               |
+| --------------- | ----------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/react`    | 5173        | **React** (browser key)          | Vite + React: `fetch` + TanStack Query, axios, ky + SWR, raw `XMLHttpRequest`, a Zustand store that copies results (bulk reads) |
+| `apps/next`     | 3002        | **Next (server)** (server key)   | Next.js 16 server components on `select('*')`, `.single()` with an embed, a server action, a narrow query, via `supabase-js`    |
+|                 |             | **Next (browser)** (browser key) | a client component fetching the app's own route handler                                                                        |
+| `apps/node`     | 4003        | **Node** (server key)            | plain `node:http`, no framework: a long-running backend-for-frontend that flushes on a timer                                    |
+| `apps/mock-api` | 4001, 54321 | –                                | **the API being measured** (no SDK, no key): REST with deliberately overfetched JSON, plus a fake Supabase for `supabase-js`   |
 
-The SPA also shows a **Local view** panel (field usage straight from the SDK's batches), so it's useful even before the
+The React app also shows a **Local view** panel (field usage straight from the SDK), so it's useful before the
 dashboard is set up.
 
 ## Setup
 
+proxy-analytics isn't on npm yet, so the apps link to your local checkout. Keep the two repos side by side:
+
+```
+code/
+  proxy-analytics/              ← the SDK repo
+  proxy-analytics-playground/   ← this repo
+```
+
 ```bash
+(cd ../proxy-analytics && pnpm install)   # once
 pnpm install
+pnpm sdk:build                            # builds the SDK's dist/ once
 ```
 
-The SDK comes from `vendor/proxy-analytics.tgz`, built from the proxy-analytics repo. After changing the SDK, rebuild
-it from your checkout (defaults to `../proxy-analytics`):
+The link is one line in the root `package.json` (`pnpm.overrides`). If your checkout lives elsewhere, change the path
+there, and set `PROXY_ANALYTICS_DIR` to the same folder for the `sdk:*` scripts and the React app's Vite config.
 
-```bash
-PROXY_ANALYTICS_DIR=../proxy-analytics pnpm sdk:pack
-```
+`pnpm dev` also runs the SDK build in watch mode, so SDK changes show up in the apps as you save. One exception:
+after changing the SDK's **worker** (`src/worker/*`), run `pnpm sdk:build` once, since the watcher doesn't rebuild
+the inlined worker.
 
 ### Keys
 
-Run the dashboard (proxy-analytics-cloud, `npm run dev` on port 3000, or use your deployed one) and create four
-APIs. Separate APIs keep each style's report apart:
+In the dashboard (proxy-analytics-cloud on port 3000, or your deployed one), create four APIs:
 
-| API in the dashboard        | Key     | Allowed origin          | Goes in                                                       |
-| --------------------------- | ------- | ----------------------- | ------------------------------------------------------------- |
-| Playground SPA              | browser | `http://localhost:5173` | `apps/react-spa/.env.local` → `VITE_PA_ENDPOINT`              |
-| Playground Next (browser)   | browser | `http://localhost:3002` | `apps/next-app/.env.local` → `NEXT_PUBLIC_PA_ENDPOINT`        |
-| Playground Next (server)    | server  | –                       | `apps/next-app/.env.local` → `PA_SERVER_ENDPOINT`             |
-| Playground BFF              | server  | –                       | `apps/node-bff/.env` → `PA_SERVER_ENDPOINT`                   |
+| Dashboard API      | Key     | Allowed origin          | Goes in                                                |
+| ------------------ | ------- | ----------------------- | ------------------------------------------------------ |
+| **React**          | browser | `http://localhost:5173` | `apps/react/.env.local` → `VITE_PA_ENDPOINT`           |
+| **Next (server)**  | server  | –                       | `apps/next/.env.local` → `PA_SERVER_ENDPOINT`          |
+| **Next (browser)** | browser | `http://localhost:3002` | `apps/next/.env.local` → `NEXT_PUBLIC_PA_ENDPOINT`     |
+| **Node**           | server  | –                       | `apps/node/.env` → `PA_SERVER_ENDPOINT`                |
 
-Each app has a `.env.example` to copy. The value is the full ingest URL with the key:
-`http://localhost:3000/api/collect?key=pa_pub_…`.
+Next has two because it sends from two places: the server (Supabase reads) and the browser (the shop page).
 
-Without keys everything still runs: the SPA shows its local view, and the server apps log their batches.
+Each app has a `.env.example` to copy (dotfiles are hidden in most file browsers). The value is the full ingest URL
+including the key: `http://localhost:3000/api/collect?key=pa_pub_…` or `…?key=pa_sec_…`.
+
+Without keys everything still runs: the React app shows its local view, and the server apps log their batches.
 
 ## Run
 
 ```bash
-pnpm dev       # all four apps
+pnpm dev       # the SDK watcher + all four apps
 pnpm traffic   # drives every app in Chrome, then waits for the flushes (pnpm traffic --rounds 5)
 ```
 
@@ -56,22 +68,22 @@ yourself: http://localhost:5173, http://localhost:3002, http://localhost:4003/bf
 
 ## What the reports should show
 
-| API                       | Endpoint                               | Expect                                                                                     |
-| ------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Playground SPA            | `GET …/api/products`                   | name, price, stock read; ~29 of 33 fields never read                                       |
-|                           | `GET …/api/products/:id`               | name, description, first image, price, rating read                                         |
-|                           | `GET …/api/search`                     | some fields **bulk only**: the Zustand store spreads each result                           |
-| Playground Next (server)  | `GET cases?select=*`                   | title, status, id, assigned_to read; a suggested narrower `.select(…)`                     |
-|                           | `GET cases?select=*,client:clients(*)` | title, status, client.name read                                                            |
-|                           | `PATCH cases?select=id,status`         | from the "Close case" server action (each case closes once; restart the mock to reset)    |
-|                           | `GET clients?select=id,name`           | **0 unused**: the control                                                                  |
-| Playground Next (browser) | `GET /api/products`                    | name and price read, from a client component                                               |
-| Playground BFF            | `GET …/api/me`, `GET …/api/products`   | 2 of 24 fields of `/me` used; id, name, price, stock of products                           |
+| Dashboard API  | Endpoint                               | Expect                                                                                   |
+| -------------- | -------------------------------------- | ---------------------------------------------------------------------------------------- |
+| React          | `GET …/api/products`                   | name, price, stock read; ~29 of 33 fields never read                                     |
+|                | `GET …/api/products/:id`               | name, description, first image, price, rating read                                       |
+|                | `GET …/api/search`                     | some fields **bulk only**: the Zustand store spreads each result                         |
+| Next (server)  | `GET cases?select=*`                   | title, status, id, assigned_to read; a suggested narrower `.select(…)`                   |
+|                | `GET cases?select=*,client:clients(*)` | title, status, client.name read                                                          |
+|                | `PATCH cases?select=id,status`         | from the "Close case" server action (each case closes once; restart `pnpm dev` to reset) |
+|                | `GET clients?select=id,name`           | **0 unused**: the control                                                                |
+| Next (browser) | `GET /api/products`                    | name and price read, from a client component                                             |
+| Node           | `GET …/api/me`, `GET …/api/products`   | 2 of 24 fields of `/me` used; id, name, price, stock of products                         |
 
-Try the loop: copy a suggested `.select(…)` into `apps/next-app/app/page.tsx`, run traffic again, and the never-read
+Try the loop: copy a suggested `.select(…)` into `apps/next/app/page.tsx`, run traffic again, and the never-read
 columns disappear from the report (the mock honours select lists).
 
 ## Ports
 
-| 3000 dashboard | 3002 Next.js | 4001 REST API | 4003 BFF | 5173 SPA | 54321 fake Supabase |
-| -------------- | ------------ | ------------- | -------- | -------- | ------------------- |
+| 3000 dashboard | 3002 Next | 4001 mock REST API | 4003 Node | 5173 React | 54321 fake Supabase |
+| -------------- | --------- | ------------------ | --------- | ---------- | ------------------- |

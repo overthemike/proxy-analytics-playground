@@ -1,5 +1,5 @@
 {
-	"name": "mock-backend",
+	"name": "@playground/mock-api",
 	"private": true,
 	"type": "module",
 	"scripts": {

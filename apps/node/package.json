@@ -1,5 +1,5 @@
 {
-	"name": "node-bff",
+	"name": "@playground/node",
 	"private": true,
 	"type": "module",
 	"scripts": {
@@ -8,7 +8,7 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"proxy-analytics": "file:../../vendor/proxy-analytics.tgz"
+		"proxy-analytics": "*"
 	},
 	"devDependencies": {
 		"@types/node": "^22.0.0",

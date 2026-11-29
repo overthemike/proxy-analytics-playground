@@ -1,8 +1,8 @@
 /**
  * Generates usage across every playground app, in a real browser:
- *   React SPA: all five screens (fetch, TanStack Query, axios, SWR/ky, XHR, Zustand)
- *   Next.js:   server pages, a .single() + embed page, a server action, a client page
- *   Node BFF:  a few requests
+ *   React:   all five screens (fetch, TanStack Query, axios, SWR/ky, XHR, Zustand)
+ *   Next:    server pages, a .single() + embed page, a server action, a client page
+ *   Node:    a few requests
  * Then waits for the apps' flush intervals so batches reach the dashboard.
  *
  *   pnpm traffic            # 2 rounds

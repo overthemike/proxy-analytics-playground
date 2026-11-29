@@ -1,4 +1,7 @@
 /**
+ * The API being measured: the other apps call it, and it has no SDK and no key
+ * on purpose. (The tracked Node app is apps/node.)
+ *
  * Mock backend for the playground.
  *   :4001  REST API (CORS on): /api/products, /api/products/:id, /api/me,
  *          /api/orders, /api/search?q=
