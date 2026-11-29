@@ -17,7 +17,18 @@ dashboard is set up.
 
 ## Setup
 
-proxy-analytics isn't on npm yet, so the apps link to your local checkout. Keep the two repos side by side:
+```bash
+pnpm install
+pnpm dev
+```
+
+The apps use the published [`proxy-analytics`](https://www.npmjs.com/package/proxy-analytics) from npm, the same
+build your testers install. To pick up a newer release: `pnpm up -r proxy-analytics`. If one app fails to start (a
+busy port, say), the others keep running; Ctrl+C stops them all.
+
+### Working on the SDK itself
+
+To try unreleased SDK changes, link your local checkout instead. Keep the two repos side by side:
 
 ```
 code/
@@ -27,16 +38,18 @@ code/
 
 ```bash
 (cd ../proxy-analytics && pnpm install)   # once
-pnpm install
+pnpm sdk:use-local                        # point the apps at ../proxy-analytics
+pnpm dev:local                            # build the SDK, rebuild it on save, run the apps
+pnpm sdk:use-npm                          # back to the npm package when you're done
 ```
 
-The link is one line in the root `package.json` (`pnpm.overrides`). If your checkout lives elsewhere, change the path
-there, and set `PROXY_ANALYTICS_DIR` to the same folder for the `sdk:*` scripts and the React app's Vite config.
+`sdk:use-local` adds a `pnpm.overrides` entry and reinstalls; `sdk:use-npm` removes it. Switch back before
+committing so the repo keeps pointing at npm. If your checkout lives elsewhere, set `PROXY_ANALYTICS_DIR` to it for
+all of these.
 
-`pnpm dev` builds the SDK once, then keeps rebuilding it as you save, so SDK changes show up in the apps live. One
-exception: after changing the SDK's **worker** (`src/worker/*`), restart `pnpm dev` (or run `pnpm sdk:build`), since
-the watcher doesn't rebuild the inlined worker. If one app fails to start (a busy port, say), the others keep running;
-Ctrl+C stops them all.
+In `dev:local`, SDK changes show up in the apps as you save. One exception: after changing the SDK's **worker**
+(`src/worker/*`), restart `pnpm dev:local` (or run `pnpm sdk:build`), since the watcher doesn't rebuild the inlined
+worker.
 
 ### Keys
 
@@ -69,7 +82,7 @@ recognise this key …)`. If a dashboard key's "Last used" stays at "never", the
 ## Run
 
 ```bash
-pnpm dev       # the SDK watcher + all four apps
+pnpm dev       # all four apps (pnpm dev:local adds the SDK watcher)
 pnpm traffic   # drives every app in Chrome, then waits for the flushes (pnpm traffic --rounds 5)
 ```
 

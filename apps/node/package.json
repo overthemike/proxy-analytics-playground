@@ -8,7 +8,7 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"proxy-analytics": "*"
+		"proxy-analytics": "^0.1.1"
 	},
 	"devDependencies": {
 		"@types/node": "^22.0.0",
