@@ -1,0 +1,24 @@
+{
+	"name": "proxy-analytics-playground",
+	"private": true,
+	"type": "module",
+	"packageManager": "pnpm@10.0.0",
+	"scripts": {
+		"dev": "concurrently -k -n mock,spa,next,bff -c gray,blue,magenta,green \"pnpm --filter mock-backend dev\" \"pnpm --filter react-spa dev\" \"pnpm --filter next-app dev\" \"pnpm --filter node-bff dev\"",
+		"traffic": "tsx scripts/traffic.ts",
+		"sdk:pack": "bash scripts/sdk-pack.sh",
+		"typecheck": "pnpm -r typecheck && tsc --noEmit"
+	},
+	"devDependencies": {
+		"@types/node": "^22",
+		"concurrently": "^9.0.0",
+		"playwright-core": "^1.50.0",
+		"tsx": "^4.19.0",
+		"typescript": "^5.9.0"
+	},
+	"pnpm": {
+		"onlyBuiltDependencies": [
+			"esbuild"
+		]
+	}
+}
