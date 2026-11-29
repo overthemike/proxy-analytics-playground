@@ -28,15 +28,15 @@ code/
 ```bash
 (cd ../proxy-analytics && pnpm install)   # once
 pnpm install
-pnpm sdk:build                            # builds the SDK's dist/ once
 ```
 
 The link is one line in the root `package.json` (`pnpm.overrides`). If your checkout lives elsewhere, change the path
 there, and set `PROXY_ANALYTICS_DIR` to the same folder for the `sdk:*` scripts and the React app's Vite config.
 
-`pnpm dev` also runs the SDK build in watch mode, so SDK changes show up in the apps as you save. One exception:
-after changing the SDK's **worker** (`src/worker/*`), run `pnpm sdk:build` once, since the watcher doesn't rebuild
-the inlined worker.
+`pnpm dev` builds the SDK once, then keeps rebuilding it as you save, so SDK changes show up in the apps live. One
+exception: after changing the SDK's **worker** (`src/worker/*`), restart `pnpm dev` (or run `pnpm sdk:build`), since
+the watcher doesn't rebuild the inlined worker. If one app fails to start (a busy port, say), the others keep running;
+Ctrl+C stops them all.
 
 ### Keys
 
